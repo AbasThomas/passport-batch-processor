@@ -146,11 +146,11 @@ export function createDesk(host, { onHint, onStep, still }) {
   // ---- frame
   function size() {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio, w < 700 ? 2 : 1.75)); renderer.setSize(w, h, false); camera.aspect = w / h;
-    const n = layout.narrow = w < 900; const box = n ? { w, h: h * .5, cx: .5, cy: .27 } : { w: w * .56, h: h * .94, cx: .71, cy: .5 };
+    const n = layout.narrow = w < 900; const box = n ? { w, h: h * .58, cx: .5, cy: .34 } : { w: w * .56, h: h * .94, cx: .71, cy: .5 };
     layout.form = n ? [0, -4.4, -.1] : [.8, .2, -.12]; layout.big = n ? 1.5 : 1.75; layout.spot = n ? [0, .4] : [.4, 2.6]; layout.max = n ? 4 : 5; layout.keep = n ? [8.4, -11.4, 5, .5] : [9.6, -12.4, 5.1, .54];
     const need = n ? Math.max(25 / box.h, 27 / box.w * 1) : Math.max(33 / box.h, 30 / box.w); layout.dist = need * h / 2 / Math.tan(15 * Math.PI / 180);
     camera.setViewOffset(w, h, (.5 - box.cx) * w, (.5 - box.cy) * h, w, h); camera.updateProjectionMatrix();
-    pen.position.set(n ? -10.5 : -12.6, n ? 3 : 4, .5); pen.rotation.z = .5;
+    pen.position.set(n ? -10.5 : -12.6, n ? 3 : 4, .5); pen.rotation.z = .5; pen.visible = !n;
     if (phase === 'idle') { const p = homeOf(); form.position.set(layout.form[0], layout.form[1], .12); form.rotation.z = layout.form[2]; print.position.set(p.x, p.y, .75); print.rotation.set(0, 0, p.r); placeStaple(); }
     dirty = 3;
   }
