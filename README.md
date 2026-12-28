@@ -1,19 +1,42 @@
-# Passport batch processor
+# SnapID
 
-Production-oriented bulk passport image processing: streaming multipart/ZIP ingestion, persistent source/output mapping, BullMQ per-image jobs, independent retry/recovery, configurable local Sharp processing, and streaming ZIP export.
+Turns snapshots of printed passport photographs, including ones stapled to registration forms, into clean passport photos. It takes hundreds at a time and runs entirely on your own computer.
 
-## Run
+## Run it
 
-1. Copy `.env.example` to `.env` and set your storage/Redis settings.
-2. `npm install`
-3. Start Redis (`docker compose up redis -d`), then `npm run dev` and `npm run worker`.
+Needs Node 22 and Python 3.11 or newer.
 
-For a container deployment: `docker compose up --build`. Use a persistent mounted volume or object-store adapter for `DATA_DIR`; Redis must use persistence. Configure `WORKER_CONCURRENCY` and `GPU_CONCURRENCY` to match CPU/GPU memory. The worker is deliberately separate from the web process and resumes queued BullMQ jobs after a restart.
+```
+npm install
+npm start
+```
 
-## API workflow
+Then open http://localhost:3000. The first start installs the Python packages and downloads the image models (about 180 MB). On Windows it uses the Redis in `redis5/`; elsewhere it needs `redis-server` installed. Ctrl+C stops everything.
 
-`POST /api/batches` → `POST /api/batches/:id/upload` (multipart field(s), repeatable) or `/upload-zip` → `PATCH /api/batches/:id/settings` → `POST /api/batches/:id/start` → poll `GET /api/batches/:id` → `GET /api/batches/:id/export`.
+With Docker instead: `docker compose up --build`.
 
-The upload endpoint streams each part straight to disk and supports up to `MAX_BATCH_FILES` (default 2,000), not an arbitrary UI limit. Original source names, internal UUIDs, collision-resolved output names, state and retry history are persisted independently. ZIP reports every source/output/status and excludes failures.
+## What happens to a photo
 
-HEIC decoding depends on the libvips build packaged with Sharp. A deployment using an unsupported HEIC build reports that one file as failed without stopping the batch.
+| Stage | What it does | Where |
+| --- | --- | --- |
+| Find | Finds the face, turns sideways shots upright, then searches outwards for the four edges of the print | `lab/faces.py`, `lab/find_print.py` |
+| Flatten | Removes the camera angle | `lab/pipeline.py` |
+| Level | Turns the head so the eyes are level | `lab/pipeline.py` |
+| Cut out | Separates the person from the old backdrop | `lab/cutout.py` |
+| Finish | Light, noise, sharpness, framing, new backdrop | `lab/finish.py`, `lab/frame.py` |
+
+Nothing is generated or repainted on the face. Exposure is judged from the old backdrop, never from skin, so dark skin is not lightened.
+
+If the edges are unclear, no face is found or there are several faces, the photo is marked **Needs you** and you point out the corners. Finished photos with a doubt attached, such as pale clothes on a pale backdrop, are listed under **Worth a look**.
+
+Filenames are kept exactly. Two files with the same name in one batch become `name.jpg` and `name (2).jpg`. The ending only changes if you pick a different file type, or for HEIC and WebP, which become JPG.
+
+## Settings
+
+Environment variables: `PORT` (3000), `HOST` (127.0.0.1), `WORKER_CONCURRENCY` (2), `MODEL_THREADS` (half the cores), `MAX_BATCH_FILES` (2000), `MAX_FILE_BYTES` (20 MB).
+
+## Put it online for free
+
+`npm run share` gives SnapID a public https address through Tailscale Funnel while your computer is on and the window stays open. Install Tailscale from https://tailscale.com/download and sign in first. It asks you to choose a password on first use; `npm run password` changes it and signs everyone out.
+
+Everyone with the password sees every batch. Without a password, SnapID answers only on the computer it runs on. Photos stay in `data/` until you delete the batch from its menu.

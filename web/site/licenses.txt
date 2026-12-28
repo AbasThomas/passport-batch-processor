@@ -1,0 +1,13 @@
+SnapID uses these open-source projects:
+
+U2-Net (person cutout model, compressed to 8-bit weights) - Apache License 2.0 - https://github.com/xuebinqin/U-2-Net
+YuNet (face detection model) - MIT License - https://github.com/opencv/opencv_zoo
+OpenCV - Apache License 2.0 - https://opencv.org
+Pyodide - Mozilla Public License 2.0 - https://github.com/pyodide/pyodide
+CPython - PSF License - https://www.python.org
+NumPy - BSD 3-Clause - https://numpy.org
+Pillow - MIT-CMU License - https://python-pillow.org
+pillow-heif (BSD 3-Clause) with libheif and libde265 (LGPL 3.0) - https://github.com/bigcat88/pillow_heif
+ONNX Runtime - MIT License - https://onnxruntime.ai
+fflate - MIT License - https://github.com/101arrowz/fflate
+Archivo typeface - SIL Open Font License 1.1 - see /fonts/LICENSE-Archivo.txt

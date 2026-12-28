@@ -1,0 +1,7 @@
+node_modules
+data
+dist
+processor
+redis5
+*.zip
+.git

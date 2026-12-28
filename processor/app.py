@@ -1,82 +1,65 @@
-"""FastAPI front for the local passport-correction pipeline.
-
-All inference (YuNet face detection, BiRefNet/U2Net segmentation) runs locally
-via ONNX Runtime; no image data leaves the host.
-"""
+"""Local image service. Pictures are read from and written to this machine's disk and go nowhere else."""
+import json
 import os
+import traceback
+from contextlib import asynccontextmanager
 from pathlib import Path
 
+import cv2
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from pipeline.pipeline_orchestrator import analyze, process, warmup
-from pipeline.passport_pipeline import Review
-from pipeline.batch_pipeline import run_batch
+from lab import cutout, faces, pipeline
 
-app = FastAPI(title='local-passport-processor')
-warmup()
+DATA = Path(os.getenv('DATA_DIR') or Path(__file__).resolve().parents[1] / 'data').resolve()
 
 
-class Request(BaseModel):
+@asynccontextmanager
+async def lifespan(_):
+    cv2.setNumThreads(2)
+    cutout.session()                    # downloads on first run, then loads, before the first photo arrives
+    faces.weights.path('face_detection_yunet_2023mar.onnx')
+    yield
+
+
+app = FastAPI(title='passport-image-service', lifespan=lifespan)
+
+
+class Job(BaseModel):
     input_path: str
     output_path: str
+    work: str
     settings: dict = {}
+    corners: list[tuple[float, float]] | None = None
 
 
-class BatchItem(BaseModel):
-    input_path: str
-    output_path: str
-    settings: dict = {}
-
-
-class BatchRequest(BaseModel):
-    items: list[BatchItem]
-    max_workers: int = 2
-
-
-class AnalyzeRequest(BaseModel):
-    input_path: str
-
-
-@app.on_event('startup')
-def _startup():
-    warmup()
+def _inside(path):
+    p = Path(path).resolve()
+    if not p.is_relative_to(DATA):
+        raise HTTPException(400, 'Path is outside the data folder')
+    return str(p)
 
 
 @app.get('/health')
 def health():
-    return {'ok': True, 'models': {'face': 'yunet-2023mar',
-                                   'segment': os.getenv('SEGMENTATION_MODEL', 'isnet-general-use')}}
+    return {'ok': True}
 
 
 @app.post('/process')
-def process_endpoint(req: Request):
-    """Single-image pipeline. Contract kept for the BullMQ worker:
-    {ok, manualReview, error} plus richer stage/result detail."""
-    try:
-        return process(req.input_path, req.output_path, req.settings or {})
-    except Review as e:
-        return {'ok': False, 'manualReview': True, 'error': str(e),
-                'extra': getattr(e, 'extra', {})}
-    except HTTPException:
-        raise
-    except Exception as e:
-        return {'ok': False, 'manualReview': True,
-                'error': f'Processing error: {str(e)[:250]}'}
+def process(job: Job):
+    """Streams one JSON object per line: a line per stage, then the outcome."""
+    src, dst, work = _inside(job.input_path), _inside(job.output_path), _inside(job.work)
+    if job.corners is not None and len(job.corners) != 4:
+        raise HTTPException(400, 'Four corners are needed')
 
-
-@app.post('/analyze')
-def analyze_endpoint(req: AnalyzeRequest):
-    """Preview stage for the UI: candidate photo boundaries, confidence,
-    extracted-photo preview (base64 JPEG), and detected faces — no export."""
-    try:
-        return analyze(req.input_path)
-    except Review as e:
-        raise HTTPException(422, str(e))
-
-
-@app.post('/process-batch')
-def process_batch_endpoint(req: BatchRequest):
-    items = [{'input_path': i.input_path, 'output_path': i.output_path,
-              'settings': i.settings or {}} for i in req.items]
-    return {'results': run_batch(items, max_workers=min(req.max_workers, 8))}
+    def lines():
+        try:
+            for step in pipeline.run(src, dst, work, job.settings, job.corners):
+                yield json.dumps(step) + '\n'
+        except pipeline.NeedsYou as e:
+            yield json.dumps({'review': str(e), 'choices': e.choices}) + '\n'
+        except Exception as e:
+            traceback.print_exc()
+            yield json.dumps({'error': f'{type(e).__name__}: {e}'[:300]}) + '\n'
+    return StreamingResponse(lines(), media_type='application/x-ndjson')

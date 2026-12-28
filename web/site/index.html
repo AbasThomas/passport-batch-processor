@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnapID | Clean passport photos in bulk, free</title>
+<meta name="description" content="Turn snapshots of printed passport photos and registration forms into clean passport photos, hundreds at a time. Free, and your photos never leave your device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312594e'/%3E%3Cpath d='M8 4h16v24H8z' fill='%23fff'/%3E%3Ccircle cx='16' cy='13' r='4' fill='%2312594e'/%3E%3Cpath d='M9 28c0-6 3-9 7-9s7 3 7 9z' fill='%2312594e'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/js/app.js"></script>
+</head>
+<body data-view="start">
+
+<main class="mat" id="mat">
+  <div class="ruler" id="ruler" role="progressbar" aria-label="Batch progress" aria-valuemin="0" aria-valuemax="100">
+    <svg class="ticks" aria-hidden="true"></svg>
+    <div class="cut" aria-hidden="true"></div>
+    <div class="blade" aria-hidden="true">
+      <svg viewBox="0 0 34 46"><path class="grip" d="M11 0h12v15l5 6v7H6v-7l5-6z"/><circle cx="17" cy="32" r="12.5"/><circle class="pin" cx="17" cy="32" r="3"/></svg>
+      <output id="tally"></output>
+    </div>
+  </div>
+
+  <header class="top">
+    <button class="batch-name" id="brand">SnapID</button>
+    <nav class="filters" id="filters" aria-label="Show"></nav>
+    <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 4 4"/></svg><input id="search" type="search" placeholder="Find a filename" aria-label="Find a filename"></label>
+    <button class="over" id="startOver">Start over</button>
+    <button class="add" id="addMore">Add photos</button>
+  </header>
+
+  <section class="start" id="start">
+    <div class="drop">
+      <svg class="demo" viewBox="0 0 300 300" aria-hidden="true">
+        <defs><clipPath id="printClip"><rect x="-52" y="-67" width="104" height="134"/></clipPath></defs>
+        <g class="form"><rect x="40" y="12" width="220" height="276" rx="2"/>
+          <path d="M58 40h90M58 62h184M58 84h184M58 106h184M58 128h184M58 150h184M58 172h184M58 194h184M58 216h184M58 238h184M58 260h120"/></g>
+        <g class="snap"><g clip-path="url(#printClip)"><rect class="old-back" x="-52" y="-67" width="104" height="134"/><rect class="new-back" x="-52" y="-67" width="104" height="134"/>
+          <path class="body" d="M-46 72c0-32 20-44 46-44s46 12 46 44z"/><path class="neck" d="M-11 10h22v22c0 8-22 8-22 0z"/><ellipse class="head" cy="-9" rx="22" ry="28"/><path class="hair" d="M-24-10c-3-24 10-35 24-35s27 11 24 35c-3-13-10-17-24-17s-21 4-24 17z"/></g></g>
+        <g class="marks"><path class="m1" d="M0 16V0h16"/><path class="m2" d="M0 16V0h-16"/><path class="m3" d="M0-16V0h-16"/><path class="m4" d="M0-16V0h16"/></g>
+      </svg>
+      <h1>Drop your photos on the mat</h1>
+      <p>Snapshots of printed passports, whole registration forms, or a ZIP of them. Hundreds at once is fine.</p>
+      <p class="promise"><strong>Your photos never leave this device.</strong> The work happens right here in your browser, so nothing is uploaded and there is no account.</p>
+      <div class="actions"><button class="primary" id="pickFiles">Choose photos</button><button class="quiet" id="pickFolder">Choose a folder</button></div>
+      <p class="weight" id="weight">Your first batch downloads the photo tools, about 80 MB. After that they are kept on this device. <a href="/licenses.txt">Open-source credits</a></p>
+    </div>
+  </section>
+
+  <div class="notice" id="notice" role="status" hidden></div>
+  <section class="prints" id="prints" aria-label="Photos"></section>
+  <p class="none" id="none" hidden></p>
+</main>
+
+<aside class="ticket" id="ticket" aria-label="Output settings">
+  <form class="order" id="settings">
+    <button type="button" class="ticket-toggle" id="ticketToggle" aria-expanded="false"><span id="ticketSummary"></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5"/></svg></button>
+    <div class="fields">
+      <fieldset class="rolls"><legend>Backdrop <span id="backdropName"></span></legend><div id="rolls"></div></fieldset>
+      <fieldset class="sizes"><legend>Size</legend><div id="sizes"></div>
+        <div class="custom" id="customSize" hidden><label>Width <input name="width" type="number" min="100" max="2400" inputmode="numeric"></label><span>by</span><label>Height <input name="height" type="number" min="100" max="2400" inputmode="numeric"></label><span>pixels</span></div></fieldset>
+      <fieldset class="types"><legend>File type</legend><div class="slide" id="types"></div><p class="hint" id="typeHint"></p></fieldset>
+      <label class="row">Largest file allowed <select name="maxKb"><option value="0">No limit</option><option value="500">500 KB</option><option value="200">200 KB</option><option value="100">100 KB</option><option value="50">50 KB</option><option value="20">20 KB</option></select></label>
+      <label class="row switch">Clean up light and noise <input type="checkbox" name="enhance" checked><i aria-hidden="true"></i></label>
+    </div>
+  </form>
+  <div class="stub" id="stub">
+    <p id="stubText"></p>
+    <div class="load" id="load" hidden><i></i></div>
+    <button class="primary" id="download" aria-disabled="true">Download ZIP</button>
+  </div>
+</aside>
+
+<noscript>SnapID does its work in your browser, so it needs JavaScript turned on.</noscript>
+
+<dialog class="viewer" id="viewer" aria-labelledby="viewName">
+  <div class="view-bar">
+    <h2 id="viewName"></h2>
+    <span class="count" id="viewCount"></span>
+    <button class="icon" id="viewPrev" aria-label="Previous photo"><svg viewBox="0 0 16 16"><path d="m10 3-5 5 5 5"/></svg></button>
+    <button class="icon" id="viewNext" aria-label="Next photo"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+    <button class="icon" id="viewClose" aria-label="Close"><svg viewBox="0 0 16 16"><path d="m3 3 10 10M13 3 3 13"/></svg></button>
+  </div>
+  <div class="bench">
+    <figure class="source"><div class="stage" id="stage"><img id="viewBefore" alt="Original picture" draggable="false"><svg id="outline"></svg><div id="handles"></div><canvas class="loupe" id="loupe" width="140" height="140" hidden></canvas></div><figcaption id="sourceHint"></figcaption></figure>
+    <figure class="result"><div class="paper" id="paper"><img id="viewAfter" alt="Finished photo"><p id="viewStatus"></p></div><figcaption id="resultInfo"></figcaption></figure>
+  </div>
+  <div class="view-actions">
+    <button class="danger" id="viewRemove">Remove</button><span class="grow"></span>
+    <button class="quiet dark" id="viewAuto">Find the edges again</button>
+    <button class="primary" id="viewApply" hidden>Use this outline</button>
+    <a class="primary" id="viewDownload">Download photo</a>
+  </div>
+</dialog>
+
+<dialog class="ask" id="ask"><h2></h2><p></p><form method="dialog"><button class="quiet dark" value="no">Keep it</button><button class="danger solid" value="yes"></button></form></dialog>
+
+<input id="files" type="file" multiple accept=".jpg,.jpeg,.png,.heic,.heif,.webp,.zip" hidden>
+<input id="folder" type="file" multiple webkitdirectory hidden>
+</body>
+</html>

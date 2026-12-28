@@ -2,9 +2,30 @@
   "name": "passport-batch-processor",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "tsx watch src/server.ts", "worker": "tsx src/worker.ts", "build": "tsc", "start": "node dist/server.js", "start:worker": "node dist/worker.js" },
-  "dependencies": {
-    "@fastify/cors": "^10.0.1", "@fastify/multipart": "^9.0.3", "@fastify/static": "^8.0.3", "archiver": "^7.0.1", "bullmq": "^5.34.10", "fastify": "^5.2.1", "ioredis": "^5.4.2", "sharp": "^0.33.5", "unzipper": "^0.12.3", "uuid": "^11.0.3", "zod": "^3.24.1"
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "share": "node scripts/start.mjs --share",
+    "password": "tsc && node dist/set-password.js",
+    "build": "tsc",
+    "dev:server": "tsx watch src/server.ts",
+    "dev:worker": "tsx watch src/worker.ts",
+    "serve": "node dist/server.js",
+    "serve:worker": "node dist/worker.js"
   },
-  "devDependencies": { "@types/archiver": "^6.0.2", "@types/node": "^22.10.5", "tsx": "^4.19.2", "typescript": "^5.7.2" }
+  "dependencies": {
+    "@fastify/multipart": "^9.0.3",
+    "@fastify/static": "^8.0.3",
+    "archiver": "^7.0.1",
+    "bullmq": "^5.34.10",
+    "fastify": "^5.2.1",
+    "ioredis": "^5.4.2",
+    "sharp": "^0.33.5",
+    "unzipper": "^0.12.3"
+  },
+  "devDependencies": {
+    "@types/archiver": "^6.0.2",
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
 }
