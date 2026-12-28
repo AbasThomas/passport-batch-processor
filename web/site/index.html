@@ -20,31 +20,28 @@
       <svg viewBox="0 0 34 46"><path class="grip" d="M11 0h12v15l5 6v7H6v-7l5-6z"/><circle cx="17" cy="32" r="12.5"/><circle class="pin" cx="17" cy="32" r="3"/></svg>
       <output id="tally"></output>
     </div>
+    <div class="seek" id="seek" hidden></div>
   </div>
 
   <header class="top">
     <button class="batch-name" id="brand">SnapID</button>
     <nav class="filters" id="filters" aria-label="Show"></nav>
     <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 4 4"/></svg><input id="search" type="search" placeholder="Find a filename" aria-label="Find a filename"></label>
+    <label class="zoom" title="Photo size"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1h8v10H1z"/></svg><input id="zoom" type="range" min="96" max="280" value="150" aria-label="Photo size"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1h8v10H1z"/></svg></label>
     <button class="over" id="startOver">Start over</button>
     <button class="add" id="addMore">Add photos</button>
   </header>
 
   <section class="start" id="start">
-    <div class="drop">
-      <svg class="demo" viewBox="0 0 300 300" aria-hidden="true">
-        <defs><clipPath id="printClip"><rect x="-52" y="-67" width="104" height="134"/></clipPath></defs>
-        <g class="form"><rect x="40" y="12" width="220" height="276" rx="2"/>
-          <path d="M58 40h90M58 62h184M58 84h184M58 106h184M58 128h184M58 150h184M58 172h184M58 194h184M58 216h184M58 238h184M58 260h120"/></g>
-        <g class="snap"><g clip-path="url(#printClip)"><rect class="old-back" x="-52" y="-67" width="104" height="134"/><rect class="new-back" x="-52" y="-67" width="104" height="134"/>
-          <path class="body" d="M-46 72c0-32 20-44 46-44s46 12 46 44z"/><path class="neck" d="M-11 10h22v22c0 8-22 8-22 0z"/><ellipse class="head" cy="-9" rx="22" ry="28"/><path class="hair" d="M-24-10c-3-24 10-35 24-35s27 11 24 35c-3-13-10-17-24-17s-21 4-24 17z"/></g></g>
-        <g class="marks"><path class="m1" d="M0 16V0h16"/><path class="m2" d="M0 16V0h-16"/><path class="m3" d="M0-16V0h-16"/><path class="m4" d="M0-16V0h16"/></g>
-      </svg>
-      <h1>Drop your photos on the mat</h1>
-      <p>Snapshots of printed passports, whole registration forms, or a ZIP of them. Hundreds at once is fine.</p>
-      <p class="promise"><strong>Your photos never leave this device.</strong> The work happens right here in your browser, so nothing is uploaded and there is no account.</p>
-      <div class="actions"><button class="primary" id="pickFiles">Choose photos</button><button class="quiet" id="pickFolder">Choose a folder</button></div>
-      <p class="weight" id="weight">Your first batch downloads the photo tools, about 80 MB. After that they are kept on this device. <a href="/licenses.txt">Open-source credits</a></p>
+    <div class="desk" id="desk" aria-hidden="true"></div>
+    <div class="hang" id="hang" role="group" aria-label="Try a backdrop"></div>
+    <button class="tag" id="tag" hidden></button>
+    <div class="pitch">
+      <h1>Pull clean passport photos off any form</h1>
+      <p class="lead">Drop in snapshots of printed passports, whole registration forms, or a ZIP of them. Hundreds at once is fine.</p>
+      <div class="actions"><button class="primary big" id="pickFiles">Choose photos</button><button class="quiet" id="pickFolder">Choose a folder</button></div>
+      <p class="promise"><strong>Your photos never leave this device.</strong> Everything happens in your browser. Nothing is uploaded and there is no account.</p>
+      <p class="weight">Your first batch downloads the photo tools, about 80 MB. After that they are kept on this device. <a href="/licenses.txt">Open-source credits</a></p>
     </div>
   </section>
 
@@ -71,6 +68,9 @@
     <button class="primary" id="download" aria-disabled="true">Download ZIP</button>
   </div>
 </aside>
+
+<div class="flash" id="flash" aria-hidden="true"></div>
+<div class="letgo" aria-hidden="true">Let go anywhere</div>
 
 <noscript>SnapID does its work in your browser, so it needs JavaScript turned on.</noscript>
 

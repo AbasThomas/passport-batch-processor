@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-const backdrops = [['White', '#ffffff'], ['Light grey', '#e3e6e8'], ['Light blue', '#bcdcf4'], ['Royal blue', '#1c4fa1'], ['Red', '#c8102e']];
+import { backdrops, pullable } from './start.js';
 const sizes = [['35 × 45 mm', 413, 531], ['2 × 2 inch', 600, 600], ['1 × 1 inch', 300, 300]];
 const types = [['same', 'As original'], ['jpg', 'JPG'], ['png', 'PNG']];
 const hints = { same: 'Every filename stays exactly the same.', jpg: 'Names stay the same. PNG files will end in .jpg.', png: 'Names stay the same. JPG files will end in .png.' };
@@ -12,6 +12,7 @@ export class Ticket {
     const make = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };
     for (const [name, c] of backdrops) $('#rolls').append(make(`<label class="roll" style="--c:${c}" title="${name}"><input type="radio" name="background" value="${c}" aria-label="${name}"><i></i></label>`));
     $('#rolls').append(make('<label class="roll custom" title="Any colour"><input type="color" name="picked" value="#7fb8a4" aria-label="Any colour"><i></i></label>'));
+    for (const r of $('#rolls').querySelectorAll('.roll:not(.custom)')) { const i = r.querySelector('i'), pick = r.querySelector('input'); let base = 50; r.addEventListener('pointerdown', () => { base = i.offsetHeight; }); pullable(r, 36, y => r.style.setProperty('--pull', `${base + y}px`), () => { if (!pick.checked) pick.click(); }); }
     for (const [name, w, h] of sizes) $('#sizes').append(make(`<label class="size" style="--w:${Math.round(w / h * (w > 300 ? 46 : 30))}px;--h:${w > 300 ? 46 : 30}px"><input type="radio" name="size" value="${w}x${h}"><i></i>${name}</label>`));
     $('#sizes').append(make('<label class="size" style="--w:36px;--h:36px"><input type="radio" name="size" value="custom"><i></i>Other</label>'));
     for (const [v, name] of types) $('#types').append(make(`<label><input type="radio" name="format" value="${v}">${name}</label>`));

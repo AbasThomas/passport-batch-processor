@@ -29,8 +29,28 @@ export class Tile {
     this.steps = el('span', 'steps'); stages.forEach(() => this.steps.append(el('i')));
     this.name = el('span', 'name'); this.state = el('span', 'state');
     b.append(this.sheet, this.steps, this.name, this.state);
+    this.scrub();
     this.update(photo, true);
     reach.observe(b);
+  }
+
+  /** Move across a finished photo to wipe back to the snapshot it came from. */
+  scrub() {
+    const n = this.node, s = this.sheet;
+    n.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch' || calm.matches) return;
+      const r = n.getBoundingClientRect(), x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (e.clientY - r.top) / s.offsetHeight));
+      s.style.setProperty('--ry', `${(x - .5) * 16}deg`); s.style.setProperty('--rx', `${(.5 - y) * 12}deg`); s.style.setProperty('--cut', `${x * 100}%`);
+      if (this.photo.state === 'done') this.peek();
+    });
+    n.addEventListener('pointerleave', () => { s.classList.remove('peeking'); s.style.removeProperty('--rx'); s.style.removeProperty('--ry'); clearTimeout(this.peekGone); this.peekGone = setTimeout(() => s.querySelectorAll('.peek-clip, .peek-line').forEach(e => e.remove()), 250); });
+  }
+  peek() {
+    const { sheet: s, photo: p } = this; clearTimeout(this.peekGone); s.classList.add('peeking');
+    if (s.querySelector('.peek-clip') || !p.before || !p.corners) return;
+    const box = el('span', 'peek-clip'), im = el('img', 'peek'), bar = el('i', 'peek-line'); im.alt = ''; box.append(im); s.append(box, bar);
+    im.onload = () => { const w = s.clientWidth, h = s.clientHeight, iw = im.naturalWidth, ih = im.naturalHeight; im.style.width = `${iw}px`; im.style.height = `${ih}px`; im.style.transform = cssMatrix(homography(p.corners.map(([a, b]) => [a * iw, b * ih]), [[0, 0], [w, 0], [w, h], [0, h]])) ?? ''; };
+    im.src = p.before;
   }
 
   load() { this.visible = true; this.showRaw(); this.showFinal(false); }

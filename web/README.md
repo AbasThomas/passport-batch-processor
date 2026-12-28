@@ -9,3 +9,4 @@
 - **Changing anything inside `engine-1/`:** browsers keep that folder for a year. Rename it (`engine-2`), change the name in `js/worker.js` and `_headers`, and update `sizes.json` with the new file sizes.
 
 `engine-1/lab` is the image pipeline, adapted from `processor/lab` so the browser runs the model. The two copies are separate: a fix in one does not reach the other.
+- **The 3D desk on the opening screen** is written in `scene/` (people, paper, desk) with three.js. After a change run `npm install` once, then `npm run build`, which writes `site/js/desk.js`.

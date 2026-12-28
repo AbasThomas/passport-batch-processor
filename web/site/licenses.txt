@@ -11,3 +11,5 @@ pillow-heif (BSD 3-Clause) with libheif and libde265 (LGPL 3.0) - https://github
 ONNX Runtime - MIT License - https://onnxruntime.ai
 fflate - MIT License - https://github.com/101arrowz/fflate
 Archivo typeface - SIL Open Font License 1.1 - see /fonts/LICENSE-Archivo.txt
+three.js - MIT License - https://threejs.org
+Reenie Beanie typeface - SIL Open Font License 1.1 - see /fonts/LICENSE-ReenieBeanie.txt

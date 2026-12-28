@@ -1,0 +1,12 @@
+{
+  "name": "snapid-web",
+  "private": true,
+  "scripts": {
+    "build": "esbuild scene/desk.js --bundle --minify --format=esm --legal-comments=inline --outfile=site/js/desk.js",
+    "preview": "python tools/serve.py"
+  },
+  "devDependencies": {
+    "three": "^0.188.0",
+    "esbuild": "0.28.2"
+  }
+}

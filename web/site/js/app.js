@@ -1,5 +1,6 @@
 import { Engine } from './engine.js';
 import { dropped } from './files.js';
+import { Start } from './start.js';
 import { Ticket } from './ticket.js';
 import { calm, Tile } from './tile.js';
 import { Viewer } from './viewer.js';
@@ -29,8 +30,9 @@ let started = false, filter = 'all', query = '', reading = false, packing = fals
 const photos = new Map(), tiles = new Map();
 
 const engine = new Engine(p => { if (p) { put(p); if (p.state === 'done') saved = false; } paint(); });
-const ticket = new Ticket(settings => engine.setSettings(settings, true));
-engine.setSettings(ticket.value, false);
+const start = new Start(c => { ticket.set({ ...ticket.value, background: c }); engine.setSettings(ticket.value, true); start.colour(c); });
+const ticket = new Ticket(settings => { engine.setSettings(settings, true); start.colour(settings.background); });
+engine.setSettings(ticket.value, false); start.colour(ticket.value.background);
 const viewer = new Viewer({ list: () => shown().map(p => p.id), get: id => photos.get(id), remove: removePhoto, redo: (id, how) => engine.redo(id, how), nameOf: id => engine.names().get(id) });
 
 function put(p) {
@@ -53,7 +55,7 @@ function paintNow() {
   for (const p of photos.values()) { n[groupOf(p)]++; n.look += noted(p); const ok = matches(p); visible += ok; tiles.get(p.id).node.hidden = !ok; }
   for (const b of $('#filters').children) {
     const f = b.dataset.f, c = b.lastElementChild, text = n[f].toLocaleString();
-    b.setAttribute('aria-pressed', f === filter); b.classList.toggle('has', n[f] > 0); b.hidden = ['failed', 'review', 'look'].includes(f) && !n[f] && filter !== f;
+    b.setAttribute('aria-pressed', f === filter); b.classList.toggle('has', n[f] > 0); b.hidden = ['working', 'failed', 'review', 'look'].includes(f) && !n[f] && filter !== f;
     if (c.textContent !== text) { c.textContent = text; c.classList.remove('bump'); if (f !== 'working') { void c.offsetWidth; c.classList.add('bump'); } }
   }
   $('#none').hidden = !started || visible > 0;
@@ -127,8 +129,15 @@ function deal(count, from) {
   }
 }
 
+/** A camera flash covers the change from desk to work screen. */
+async function enter() {
+  if (!calm.matches) { await Promise.race([start.leave(), new Promise(ok => setTimeout(ok, 420))]); $('#flash').animate([{ opacity: 0 }, { opacity: .95, offset: .18 }, { opacity: 0 }], { duration: 620, easing: 'ease-out' }); await new Promise(ok => setTimeout(ok, 110)); }
+  start.hide();
+}
+
 async function add(files, from = [innerWidth / 2, innerHeight / 2]) {
   files = [...files]; if (!files.length) return;
+  if (!started) await enter();
   started = true; document.body.dataset.view = 'batch'; reading = true; deal(files.length, from); paint();
   const refused = [];
   for (const f of files) {
@@ -148,7 +157,7 @@ async function startOver() {
   if (photos.size && !await confirmIt('Start over?', saved ? 'The mat is cleared for a new batch.' : 'You have finished photos you have not downloaded. Clearing the mat erases them.', 'Clear the mat')) return;
   engine.clear(); for (const id of [...photos.keys()]) drop(id);
   started = false; saved = true; wasBusy = false; filter = 'all'; query = $('#search').value = ''; $('#notice').hidden = true;
-  document.body.dataset.view = 'start'; $('#mat').scrollTop = 0; paint();
+  document.body.dataset.view = 'start'; $('#mat').scrollTop = 0; paint(); start.show();
 }
 
 // ---- wiring --------------------------------------------------------------------------------------
@@ -171,10 +180,29 @@ $('#download').onclick = async () => {
 
 let depth = 0;
 const hasFiles = e => e.dataTransfer?.types.includes('Files');
-addEventListener('dragenter', e => { if (hasFiles(e)) { depth++; document.body.classList.add('dragging'); } });
-addEventListener('dragleave', e => { if (hasFiles(e) && --depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
+addEventListener('dragenter', e => { if (hasFiles(e)) { depth++; document.body.classList.add('dragging'); start.lift(true); } });
+addEventListener('dragleave', e => { if (hasFiles(e) && --depth <= 0) { depth = 0; document.body.classList.remove('dragging'); start.lift(false); } });
 addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
 addEventListener('drop', async e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; document.body.classList.remove('dragging'); const from = [e.clientX, e.clientY]; add(await dropped(e.dataTransfer), from); });
+// The ruler is also a way through a long batch: slide along it to jump to a photo.
+{
+  const ruler = $('#ruler'), seek = $('#seek'); let on = false, target = null;
+  const go = e => {
+    const list = shown(), r = $('.ticks').getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); if (!list.length) return;
+    target = tiles.get(list[Math.min(list.length - 1, Math.floor(f * list.length))].id); seek.textContent = target.photo.name; seek.hidden = false; seek.style.setProperty('--x', `${Math.min(innerWidth - 120, Math.max(120, e.clientX - ruler.getBoundingClientRect().left))}px`);
+    if (on) { const m = $('#mat'), t = target.node.getBoundingClientRect(); m.scrollTo({ top: m.scrollTop + t.top - innerHeight * .4 }); }
+  };
+  ruler.addEventListener('pointerdown', e => { on = true; ruler.setPointerCapture(e.pointerId); go(e); });
+  ruler.addEventListener('pointermove', go);
+  ruler.addEventListener('pointerup', () => { on = false; if (target) { target.node.classList.remove('found-it'); void target.node.offsetWidth; target.node.classList.add('found-it'); } });
+  ruler.addEventListener('pointerleave', () => { if (!on) seek.hidden = true; }); ruler.addEventListener('pointercancel', () => { on = false; seek.hidden = true; });
+}
+$('#zoom').oninput = e => { $('#prints').style.setProperty('--cell', `${e.target.value}px`); for (const t of tiles.values()) if (t.photo.state !== 'done') t.placeRaw(); };
+$('#prints').addEventListener('keydown', e => {
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 0, ArrowDown: 0 }[e.key]; if (step === undefined || !e.target.closest('.print')) return; e.preventDefault();
+  const all = [...$('#prints').children].filter(n => !n.hidden), cols = getComputedStyle($('#prints')).gridTemplateColumns.split(' ').length; all[all.indexOf(e.target) + (step || (e.key === 'ArrowDown' ? cols : -cols))]?.focus();
+});
+
 addEventListener('beforeunload', e => { if (!saved || [...photos.values()].some(p => groupOf(p) === 'working')) e.preventDefault(); });
 addEventListener('resize', () => { ticksFor = ''; paint(); });
-paint();
+paint(); start.show();
